@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trivia Dial — Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #1B2430;
+    --navy-deep: #131A24;
+    --gold: #E8B84B;
+    --coral: #EF6F6C;
+    --sage: #8FB996;
+    --paper: #F5F1E8;
+    --paper-dim: #E4DECD;
+    --ink: #232323;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(232,184,75,0.08), transparent 45%),
+      radial-gradient(circle at 90% 85%, rgba(143,185,150,0.10), transparent 45%),
+      var(--navy);
+    font-family: 'Inter', sans-serif;
+    color: var(--paper);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 620px;
+  }
+
+  .masthead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 22px;
+    gap: 12px;
+  }
+
+  .masthead h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: clamp(1.6rem, 5vw, 2.3rem);
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  .masthead .sub {
+    font-size: 0.8rem;
+    color: var(--paper-dim);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* --- Dial: signature element, a game-show style progress meter --- */
+  .dial-wrap {
+    position: relative;
+    width: 74px;
+    height: 74px;
+    flex-shrink: 0;
+  }
+  .dial-wrap svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+  .dial-track { stroke: rgba(245,241,232,0.15); fill: none; stroke-width: 7; }
+  .dial-progress {
+    stroke: var(--gold);
+    fill: none;
+    stroke-width: 7;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.5s cubic-bezier(.65,0,.35,1);
+  }
+  .dial-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+
+  .card {
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: var(--radius);
+    padding: 30px 28px 26px;
+    box-shadow: 0 24px 48px -20px rgba(0,0,0,0.55);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, var(--coral), var(--gold) 50%, var(--sage));
+  }
+
+  .q-eyebrow {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #8a8577;
+    margin-bottom: 10px;
+  }
+
+  .q-text {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: clamp(1.2rem, 4vw, 1.55rem);
+    line-height: 1.35;
+    margin: 0 0 24px;
+  }
+
+  .options {
+    display: grid;
+    gap: 12px;
+  }
+
+  .option {
+    text-align: left;
+    border: 2px solid rgba(35,35,35,0.12);
+    background: #fff;
+    color: var(--ink);
+    padding: 14px 16px;
+    border-radius: 10px;
+    font-family: 'Inter', sans-serif;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: border-color 0.15s ease, transform 0.1s ease, background 0.15s ease;
+  }
+
+  .option .tag {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--paper-dim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .option:hover:not(:disabled) {
+    border-color: var(--gold);
+    transform: translateY(-1px);
+  }
+
+  .option:focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  .option:disabled { cursor: default; }
+
+  .option.correct {
+    border-color: var(--sage);
+    background: #e9f4ea;
+  }
+  .option.correct .tag { background: var(--sage); color: #fff; }
+
+  .option.wrong {
+    border-color: var(--coral);
+    background: #fdecec;
+  }
+  .option.wrong .tag { background: var(--coral); color: #fff; }
+
+  .footer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 22px;
+    min-height: 42px;
+  }
+
+  .feedback {
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  .feedback.correct-text { color: #3f7d4d; }
+  .feedback.wrong-text { color: #b8433f; }
+
+  .next-btn {
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    padding: 11px 22px;
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 0.92rem;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateX(6px);
+    transition: opacity 0.2s ease, transform 0.2s ease, background 0.15s ease;
+    pointer-events: none;
+  }
+  .next-btn.show {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+  .next-btn:hover { background: #000; }
+  .next-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+  /* --- Results screen --- */
+  .results {
+    text-align: center;
+  }
+  .results .score-big {
+    font-family: 'Fraunces', serif;
+    font-weight: 900;
+    font-size: clamp(3rem, 14vw, 4.6rem);
+    line-height: 1;
+    margin: 6px 0 4px;
+  }
+  .results .score-note {
+    color: #8a8577;
+    font-size: 0.95rem;
+    margin-bottom: 26px;
+  }
+  .restart-btn {
+    background: var(--coral);
+    color: #fff;
+    border: none;
+    padding: 13px 26px;
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .restart-btn:hover { background: #e2534f; }
+  .restart-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+
+  @media (max-width: 420px) {
+    .card { padding: 24px 18px 20px; }
+    .dial-wrap { width: 58px; height: 58px; }
+    .dial-label { font-size: 0.85rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="masthead">
+    <div>
+      <div class="sub">Trivia Dial</div>
+      <h1 id="titleText">Quick Quiz</h1>
+    </div>
+    <div class="dial-wrap" aria-hidden="true">
+      <svg viewBox="0 0 74 74">
+        <circle class="dial-track" cx="37" cy="37" r="30"></circle>
+        <circle class="dial-progress" id="dialProgress" cx="37" cy="37" r="30"
+                stroke-dasharray="188.5" stroke-dashoffset="188.5"></circle>
+      </svg>
+      <div class="dial-label" id="dialLabel">1/1</div>
+    </div>
+  </div>
+
+  <div class="card" id="card"></div>
+</div>
+
+<script>
+  const questions = [
+    {
+      q: "Which planet is known as the Red Planet?",
+      options: ["Venus", "Mars", "Jupiter", "Saturn"],
+      answer: 1
+    },
+    {
+      q: "What is the largest ocean on Earth?",
+      options: ["Atlantic", "Indian", "Arctic", "Pacific"],
+      answer: 3
+    },
+    {
+      q: "Who wrote the play 'Romeo and Juliet'?",
+      options: ["Charles Dickens", "William Shakespeare", "Mark Twain", "Jane Austen"],
+      answer: 1
+    },
+    {
+      q: "What is the chemical symbol for gold?",
+      options: ["Ag", "Gd", "Au", "Go"],
+      answer: 2
+    },
+    {
+      q: "Which country is home to the kangaroo?",
+      options: ["South Africa", "Brazil", "Australia", "India"],
+      answer: 2
+    },
+    {
+      q: "How many continents are there on Earth?",
+      options: ["5", "6", "7", "8"],
+      answer: 2
+    },
+    {
+      q: "What is the smallest prime number?",
+      options: ["0", "1", "2", "3"],
+      answer: 2
+    },
+    {
+      q: "Which language has the most native speakers worldwide?",
+      options: ["English", "Hindi", "Mandarin Chinese", "Spanish"],
+      answer: 2
+    },
+    {
+      q: "What gas do plants primarily absorb for photosynthesis?",
+      options: ["Oxygen", "Nitrogen", "Carbon Dioxide", "Helium"],
+      answer: 2
+    },
+    {
+      q: "In which year did the first man land on the Moon?",
+      options: ["1965", "1969", "1972", "1958"],
+      answer: 1
+    }
+  ];
+
+  const letters = ["A", "B", "C", "D"];
+  let current = 0;
+  let score = 0;
+  let answered = false;
+
+  const card = document.getElementById("card");
+  const dialProgress = document.getElementById("dialProgress");
+  const dialLabel = document.getElementById("dialLabel");
+  const CIRC = 188.5;
+
+  function updateDial() {
+    const pct = current / questions.length;
+    dialProgress.style.strokeDashoffset = CIRC - pct * CIRC;
+    dialLabel.textContent = `${current + 1}/${questions.length}`;
+  }
+
+  function renderQuestion() {
+    answered = false;
+    updateDial();
+    const item = questions[current];
+
+    card.innerHTML = `
+      <div class="q-eyebrow">Question ${current + 1} of ${questions.length}</div>
+      <p class="q-text">${item.q}</p>
+      <div class="options" id="optionsWrap">
+        ${item.options.map((opt, i) => `
+          <button class="option" data-index="${i}">
+            <span class="tag">${letters[i]}</span>
+            <span>${opt}</span>
+          </button>
+        `).join("")}
+      </div>
+      <div class="footer-row">
+        <div class="feedback" id="feedback"></div>
+        <button class="next-btn" id="nextBtn">
+          ${current === questions.length - 1 ? "See results" : "Next question"} →
+        </button>
+      </div>
+    `;
+
+    const optionButtons = card.querySelectorAll(".option");
+    optionButtons.forEach(btn => {
+      btn.addEventListener("click", () => handleAnswer(btn, item));
+    });
+
+    document.getElementById("nextBtn").addEventListener("click", goNext);
+  }
+
+  function handleAnswer(btn, item) {
+    if (answered) return;
+    answered = true;
+
+    const chosenIndex = parseInt(btn.dataset.index, 10);
+    const isCorrect = chosenIndex === item.answer;
+    if (isCorrect) score++;
+
+    const allButtons = card.querySelectorAll(".option");
+    allButtons.forEach(b => {
+      b.disabled = true;
+      const idx = parseInt(b.dataset.index, 10);
+      if (idx === item.answer) b.classList.add("correct");
+      else if (b === btn) b.classList.add("wrong");
+    });
+
+    const feedback = document.getElementById("feedback");
+    feedback.textContent = isCorrect ? "Correct!" : "Not quite.";
+    feedback.classList.add(isCorrect ? "correct-text" : "wrong-text");
+
+    document.getElementById("nextBtn").classList.add("show");
+  }
+
+  function goNext() {
+    if (current < questions.length - 1) {
+      current++;
+      renderQuestion();
+    } else {
+      current++;
+      updateDial();
+      renderResults();
+    }
+  }
+
+  function renderResults() {
+    const pct = Math.round((score / questions.length) * 100);
+    let note;
+    if (pct === 100) note = "Perfect score — nothing got past you.";
+    else if (pct >= 70) note = "Strong showing.";
+    else if (pct >= 40) note = "Not bad — a rematch could sharpen that.";
+    else note = "Rough round. Give it another spin.";
+
+    card.innerHTML = `
+      <div class="results">
+        <div class="q-eyebrow">Final score</div>
+        <div class="score-big">${score}/${questions.length}</div>
+        <div class="score-note">${note}</div>
+        <button class="restart-btn" id="restartBtn">Play again</button>
+      </div>
+    `;
+    document.getElementById("restartBtn").addEventListener("click", restart);
+  }
+
+  function restart() {
+    current = 0;
+    score = 0;
+    renderQuestion();
+  }
+
+  renderQuestion();
+</script>
+
+</body>
+</html>
